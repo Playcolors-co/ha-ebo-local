@@ -1,0 +1,54 @@
+"""Config flow for EBO Local.
+
+Collects what the local surfaces need: the robot id and the TUTK/Kalay credentials (which the user
+reads from their own vendor account — this project does not ship them). Skeleton: it stores the input
+and creates one device per robot; it does not yet reach the robot.
+
+SECRETS RULE: credentials are stored by Home Assistant in the config entry — never committed here.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+
+from .const import (
+    CONF_NAME,
+    CONF_ROBOT_ID,
+    CONF_TUTK_IDENTITY,
+    CONF_TUTK_TOKEN,
+    CONF_TUTK_UID,
+    DOMAIN,
+)
+
+
+class EboLocalConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for a local EBO robot."""
+
+    VERSION = 1
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            await self.async_set_unique_id(str(user_input[CONF_ROBOT_ID]).strip())
+            self._abort_if_unique_id_configured()
+            # TODO(Stage 0): before creating the entry, open the Kalay tunnel and confirm :9036
+            # answers, so bad credentials fail here instead of silently later.
+            return self.async_create_entry(
+                title=user_input.get(CONF_NAME) or "EBO", data=user_input
+            )
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NAME, default="EBO"): str,
+                vol.Required(CONF_ROBOT_ID): str,
+                vol.Required(CONF_TUTK_UID): str,
+                vol.Required(CONF_TUTK_IDENTITY): str,
+                vol.Required(CONF_TUTK_TOKEN): str,
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema)

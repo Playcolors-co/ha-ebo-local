@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a local EBO robot",
+        "description": "Enter the robot id and the TUTK/Kalay credentials from your own Enabot account. This project does not ship them.",
+        "data": {
+          "name": "Name",
+          "robot_id": "Robot id / serial",
+          "tutk_uid": "TUTK UID",
+          "tutk_identity": "TUTK token identity",
+          "tutk_token": "TUTK token value"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This robot is already added."
+    }
+  }
+}

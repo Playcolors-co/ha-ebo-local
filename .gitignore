@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# SECRETS — never commit anything holding credentials/tokens.
+# The integration reads these from HA config; keep local experiments out of git.
+secrets.*
+*.secret
+credentials.*
+*token*.json
+research/captures/
+research/*.pcap
