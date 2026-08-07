@@ -1,0 +1,5 @@
+# Test deps for EboLocal (Stage 0). The tests spin up a mock robot file server and exercise the
+# tunnel/fileserver clients — no Home Assistant runtime needed.
+aiohttp
+pytest
+pytest-aiohttp

@@ -8,8 +8,11 @@
           "name": "Name",
           "robot_id": "Robot id / serial",
           "tutk_uid": "TUTK UID",
+          "tutk_license": "TUTK SDK license key",
           "tutk_identity": "TUTK token identity",
-          "tutk_token": "TUTK token value"
+          "tutk_token": "TUTK token value",
+          "tunnel_helper": "Kalay tunnel helper command",
+          "tunnel_local_port": "Local tunnel port"
         }
       }
     },

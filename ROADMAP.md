@@ -32,25 +32,70 @@ Memory: `ebo-lan-mavlink-32761`, `ebo-locale-esaustivo`, `ebo-apk-analisi-comple
 
 ---
 
-## Stage 0 — Local SD recordings (ships without hardware) ✅ feasible now
+## Product target — zero cloud, not just local data path
 
-**Goal:** browse and download the robot's SD-card footage entirely cloud-free, as HA entities.
+The fork's end goal is stricter than "lower latency" or "integration opens its own tunnel": Home
+Assistant must keep working when the robot VLAN has **no internet route**. That means every stage is
+classified by a hard offline test:
+
+- **Pass:** block WAN for both HA and the robot, then pair/connect/list/download/drive still works.
+- **Partial:** media/control packets stay on LAN, but startup/auth/rendezvous still needs vendor/TUTK
+  cloud.
+- **Fail:** any required request to Enabot, Agora, AWS IoT, or TUTK relay/rendezvous leaves the LAN.
+
+Current evidence:
+
+- The successful Kalay file-server session reported `IOTC_Session_Check` mode `2 = LAN` and the robot
+  LAN IP, so the **data path** can be LAN.
+- The app also opened cloud connections during the same research window, so "Kalay LAN mode" is not
+  yet proof of **zero cloud startup**.
+
+Therefore the work has two tracks, with the core track now taking priority:
+
+1. **Core local control:** UDP `32761` / firmware / token / server-replacement research for robot
+   control, live video/audio, and telemetry.
+2. **Auxiliary recordings:** Kalay helper for SD browsing/downloading through robot `:9036`.
+
+Kalay is not a candidate for full live control on Air 2 because the vendor app uses Agora for that.
+Even if Kalay recordings can cold-start offline, the live/control/telemetry target still depends on
+Stage 1/2: get the device token, speak UDP `32761` locally, and either avoid the cloud-auth branch or
+replace the robot's server configuration with an owner-controlled local service.
+
+---
+
+## Stage 0 — Local SD recordings (auxiliary) ⚠️ proven in app, not HA-ready
+
+**Goal:** browse and download the robot's SD-card footage from Home Assistant without the phone app.
+This is useful, but it is not the core local-control track.
 
 **How:** open a Kalay P2P tunnel (`P2PTunnelAgent_Connect_Ex`, LAN mode) → `PortMapping` local→
 robot `:9036` → the robot's file server answers (`GET /` → "Index of /" with `RECORD/`; endpoints
 `getStorageDetails`, `getRecordingDays` return 200). This is the **one** local HTTP surface the robot
-exposes, and it needs no cloud once we hold the TUTK credentials.
+exposes. The observed session can run in LAN mode, but cloud-free startup must still be tested with
+WAN blocked.
 
-**Deliverable:** an `ebo_local` integration that lists recording days and exposes download / a media
-source in HA — no Agora, no Enabot cloud in the path.
+**Deliverable target:** an `enabot_local` integration that starts a deployable helper itself, lists
+recording days, and exposes download / a media source in HA. No manual phone app tunnel; no Agora.
+
+Current blockers:
+
+- The standalone helper has not completed a P2PTunnel attach/connect outside EBO HOME.
+- The current helper/runtime is Android/aarch64+bionic, while the target HA host is amd64. Running it
+  through qemu-user/binfmt is unproven and not accepted as product until timing-sensitive network
+  runs succeed against the robot.
 
 **Open items:**
-- Port the working tunnel probe (memory `ebo-lan-http-api`, and `agent/src/tutk-*.js`) into a clean
-  Python client inside the integration.
+- Build the local Kalay helper for `P2PTunnelAgent_Connect_Ex` + `PortMapping(:9036)`. Fresh audit:
+  `captures/rola_arm64.apk` contains `libP2PTunnelAPIs.so`, and it exports
+  `P2PTunnelAgent_PortMapping`; extract it from the owner's APK at install/build time, do not commit
+  vendor SDK binaries.
 - Decide the HA surface: `MediaSource`? A service that fetches a clip? A camera "recordings" browser?
 - Credentials handling: read from HA config, never hardcode.
+- Stage 0B WAN-block test: prove whether Kalay connect + port mapping succeeds with the robot and HA
+  isolated from the internet.
 
-**Risk:** low. This path is already proven end-to-end.
+**Risk:** high for deployment. The file-server path is proven inside EBO HOME; standalone tunnel
+startup, zero-cloud startup, and amd64 HA runtime are not proven.
 
 ---
 
@@ -124,10 +169,14 @@ forever*.
 
 ---
 
-## Immediate next actions (for the new session)
+## Immediate next actions
 
-1. **Owner decision: hardware yes/no** → picks Stage 1 route A vs B.
-2. Start **Stage 0** regardless — it's the proven, cloud-free deliverable and needs neither.
-3. Stand up the `ebo_local` skeleton: config flow (TUTK credentials + robot id), a coordinator, and
-   the Kalay tunnel client for `:9036`.
-4. New git repo (e.g. `Playcolors-co/ha-ebo-local`), independent history/CI from the stable add-on.
+1. Run safe LAN/UDP probes from the HA host and record whether `32761`, `5000`, or `32768` reply.
+2. Start firmware/OTA evidence gathering for the Air 2 local protocol and `/configs/token` route.
+3. Keep Stage 0/Kalay as auxiliary SD support only; do not let it define "local control".
+4. Ask for hardware approval only if firmware/OTA analysis cannot expose the token/protocol.
+
+2026-08-03 APK firmware finding: the app does not expose a direct firmware URL. It asks the cloud for
+an upgrade token, then sends RTM `101029` to the robot with target versions and
+`downloadUrl=/api/v1/ebox/firmwares/upgrade`. The robot likely downloads the image itself, so the
+non-invasive route is robot-WAN capture during an owner-approved upgrade flow.

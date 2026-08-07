@@ -16,11 +16,18 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
 from .const import (
+    CONF_BRIDGE_RTSP,
+    CONF_BRIDGE_URL,
     CONF_NAME,
     CONF_ROBOT_ID,
+    CONF_TUNNEL_HELPER,
+    CONF_TUNNEL_LOCAL_PORT,
     CONF_TUTK_IDENTITY,
+    CONF_TUTK_LICENSE,
     CONF_TUTK_TOKEN,
     CONF_TUTK_UID,
+    DEFAULT_TUNNEL_HELPER,
+    DEFAULT_TUNNEL_LOCAL_PORT,
     DOMAIN,
 )
 
@@ -47,8 +54,17 @@ class EboLocalConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_NAME, default="EBO"): str,
                 vol.Required(CONF_ROBOT_ID): str,
                 vol.Required(CONF_TUTK_UID): str,
+                vol.Required(CONF_TUTK_LICENSE): str,
                 vol.Required(CONF_TUTK_IDENTITY): str,
                 vol.Required(CONF_TUTK_TOKEN): str,
+                vol.Required(CONF_TUNNEL_HELPER, default=DEFAULT_TUNNEL_HELPER): str,
+                vol.Required(
+                    CONF_TUNNEL_LOCAL_PORT, default=DEFAULT_TUNNEL_LOCAL_PORT
+                ): int,
+                # Optional: the local bridge appliance (control / telemetry / video). Leave blank
+                # for SD-only. e.g. http://192.168.30.9:8099 and rtsp://192.168.30.9:8554/ebo
+                vol.Optional(CONF_BRIDGE_URL): str,
+                vol.Optional(CONF_BRIDGE_RTSP): str,
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)

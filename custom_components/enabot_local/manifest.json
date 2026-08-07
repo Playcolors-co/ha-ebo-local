@@ -1,12 +1,13 @@
 {
-  "domain": "ebo_local",
-  "name": "EBO Local (unofficial)",
-  "version": "0.0.1",
+  "domain": "enabot_local",
+  "name": "Enabot Local (unofficial)",
+  "version": "0.1.0b1",
   "config_flow": true,
   "documentation": "https://github.com/Playcolors-co/ha-ebo-local",
   "issue_tracker": "https://github.com/Playcolors-co/ha-ebo-local/issues",
   "codeowners": ["@TheBoxCoder"],
   "iot_class": "local_polling",
   "integration_type": "device",
+  "after_dependencies": ["stream"],
   "requirements": []
 }
